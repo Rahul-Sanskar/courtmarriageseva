@@ -194,6 +194,17 @@ function EnquiryForm({ compact = false }: { compact?: boolean }) {
     data.set('service', service)
     try {
       const response = await fetch('/api/contact.php', { method: 'POST', body: data, headers: { Accept: 'application/json' } })
+
+      // Guard against HTML error pages (e.g. 404 on dev server, PHP misconfiguration)
+      const contentType = response.headers.get('content-type') ?? ''
+      if (!contentType.includes('application/json')) {
+        // On localhost / dev the PHP API is not running — show a helpful message
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          throw new Error('The form works on the live website only. On localhost the PHP server is not running. Please deploy to Hostinger and test there.')
+        }
+        throw new Error('The server returned an unexpected response. Please call or WhatsApp our team directly.')
+      }
+
       const result = await response.json()
       if (!response.ok || !result.success) throw new Error(result.message || 'Unable to submit your enquiry right now.')
       setStatus('success')
